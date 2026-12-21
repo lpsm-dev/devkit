@@ -65,6 +65,24 @@ class CommitChecks(unittest.TestCase):
             text=True,
         )
 
+    def test_pre_push_task_does_not_inherit_repository_local_git_variables(self):
+        task = self.root / "task"
+        task.write_text(
+            '#!/bin/sh\n'
+            'test "$1" = check && test -z "${GIT_DIR+x}${GIT_WORK_TREE+x}${GIT_INDEX_FILE+x}"\n'
+        )
+        task.chmod(0o755)
+        env = dict(
+            self.env,
+            PATH=f"{self.root}{os.pathsep}{self.env['PATH']}",
+            GIT_DIR=str(self.root / ".git"),
+            GIT_WORK_TREE=str(self.root),
+            GIT_INDEX_FILE=str(self.root / ".git/index"),
+        )
+        script = CHECK.parents[1] / "scripts/check-pre-push.sh"
+        result = subprocess.run([str(script)], cwd=self.root, env=env, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+
     def test_message_file_uses_only_the_subject(self):
         message = self.root / "commit message"
         message.write_text("# Git comment\n\nfeat(scope/a-1)!: change behavior\n\nDetails.\n")
