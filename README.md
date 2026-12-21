@@ -31,11 +31,4 @@ Use `--help` em qualquer comando. Em Windows, uma cópia do executável com o no
 
 O comando principal monta a árvore Cobra a partir dos pacotes de registry, Markdown e GitLab. O nome do executável seleciona a interface antiga. O cliente HTTP compartilhado de GitLab não segue redirecionamentos e não envia credenciais ao subprocesso do Git.
 
-| Origem | Revisão importada |
-|---|---|
-| [drprune](https://github.com/lpsm-dev/drprune/tree/8f36bb0d6c0df0be8a6422115c76ecfd124bbf27) | `8f36bb0` |
-| [gtoc](https://github.com/lpsm-dev/gtoc/tree/0adc4a8e9b410e3bf22c514eda8a0083025ae877) | `0adc4a8` |
-| [gitlabrc](https://github.com/lpsm-dev/gitlabrc/tree/feb2ecbd39c673f705d95ba78d81d6be289c3385) | `feb2ecb` |
-| [gitlab-ci-lint](https://github.com/lpsm-dev/gitlab-ci-lint/tree/24a573c95dcfa85e431e6e894e20b5f5c7cb3b0d) | `24a573c` |
-
 Para instalar os hooks e entender o gate de entrega, veja [o guia de contribuição](CONTRIBUTING.md). Consulte [as licenças das origens](licenses/) antes de redistribuir. Use `task check` para validar a compilação, o `go vet`, a suíte com detector de corridas e os testes dos nomes antigos. Depois de instalar uma nova versão, rode `sh scripts/test-compatibility.sh` na revisão instalada e compare a prévia de TOC e a árvore de um grupo GitLab de teste com a versão anterior. Em caso de regressão, volte ao binário anterior ou ao checkout arquivado.
