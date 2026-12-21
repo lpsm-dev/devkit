@@ -20,3 +20,7 @@ When changing a CLI option, cover both entry points with the same fixture and do
 ## 3. Verify the setup
 
 Run `task hooks` after updating the checkout. Run `task gate:changed` locally and confirm `check / task check` passes on the pull request. If the checkout is registered with the Harness, run `"${AGENTS_HOME:-$HOME/.agents}/hooks/stop-gate.sh" verify` and keep the tree ID with the delivery evidence.
+
+## 4. Validate GHCR in Actions
+
+After merging, open the **GHCR smoke test** workflow and dispatch it on `main`. Its preparation job publishes a scratch image to a dedicated fixture package only if the package is absent. The separate verification job uses the repository token with package read access. It compares the DevKit `--dry-run --untagged` candidates with the GitHub API and checks that version IDs and tags are identical before and after. Read the workflow summary for the result. Re-running the workflow reuses the synthetic fixture.

@@ -32,6 +32,7 @@ tasks:
     desc: Run the delivery checks shared by local development and GitHub
     cmds:
       - python3 -I .github/tests/test-commit-checks.py
+      - python3 -I .github/tests/test-ghcr-preview.py
       - git diff --check
       - git diff --cached --check
       - task: lint
