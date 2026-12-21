@@ -66,10 +66,7 @@ func runImages() {
 
 func matchesRetention(pkg *github.PackageVersion, now time.Time, untagged bool, olderThan int) bool {
 	if pkg == nil || pkg.Metadata == nil || pkg.Metadata.Container == nil {
-		// Incomplete metadata cannot establish that an image is untagged.
-		untagged = false
-	}
-	if pkg == nil {
+		// Skip versions without enough information for a safe preview.
 		return false
 	}
 	if untagged && len(pkg.Metadata.Container.Tags) == 0 {
