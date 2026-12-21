@@ -1,0 +1,76 @@
+---
+name: GHCR smoke test
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ghcr-smoke-${{ github.repository_id }}
+  cancel-in-progress: false
+
+env:
+  FIXTURE_NAME: devkit-ghcr-smoke-${{ github.repository_id }}
+
+jobs:
+  fixture:
+    name: Prepare GHCR fixture
+    if: github.repository == 'lpsm-dev/devkit' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      packages: write
+    steps:
+      - name: Publish the fixture only when absent
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export DOCKER_CONFIG
+          DOCKER_CONFIG=$(mktemp -d)
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true; rm -rf "$DOCKER_CONFIG"' EXIT
+          owner=${GITHUB_REPOSITORY_OWNER,,}
+          image="ghcr.io/$owner/$FIXTURE_NAME:fixture-v1"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          if docker manifest inspect "$image" >/dev/null 2>&1; then
+            printf '%s\n' 'The fixture already exists.'
+            exit 0
+          fi
+          # Only a missing package may be seeded. Existing packages are kept intact.
+          endpoint="users/$owner/packages/container/$FIXTURE_NAME"
+          if metadata=$(gh api --include --method GET "$endpoint" 2>/dev/null) ||
+              ! grep -Eq '^HTTP/[0-9.]+ 404([[:space:]]|$)' <<<"$metadata"; then
+            printf '%s\n' 'Cannot confirm that the fixture package is absent.' >&2
+            exit 1
+          fi
+          docker build --provenance=false --sbom=false --build-arg SOURCE_DATE_EPOCH=0 \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.description=DevKit GHCR smoke test fixture" \
+            --tag "$image" - <<'DOCKERFILE'
+          FROM scratch
+          LABEL io.github.lpsm-dev.devkit.fixture="v1"
+          DOCKERFILE
+          docker push "$image"
+
+  preview:
+    name: Verify read-only dry-run
+    needs: fixture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
+        with:
+          go-version-file: go.mod
+      - name: Build DevKit
+        run: go build -o "$RUNNER_TEMP/devkit" ./cmd/devkit
+      - name: Verify that the preview does not mutate GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/verify-ghcr-preview.py "$RUNNER_TEMP/devkit"
