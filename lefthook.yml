@@ -1,0 +1,11 @@
+---
+pre-commit:
+  jobs:
+    - name: staged-diff
+      run: git diff --cached --check
+    - name: secrets
+      run: gitleaks git --pre-commit --staged --redact --no-banner .
+pre-push:
+  jobs:
+    - name: check
+      run: task check

@@ -1,0 +1,31 @@
+---
+version: "3"
+
+tasks:
+  build:
+    desc: Build the DevKit binary
+    cmds:
+      - go build -trimpath -o dist/devkit ./cmd/devkit
+  test:
+    desc: Run migrated tests and compatibility fixtures
+    cmds:
+      - go test -race ./...
+  check:
+    desc: Check formatting, build, vet and test the command interfaces
+    cmds:
+      - 'test -z "$(gofmt -l cmd internal)"'
+      - go build ./...
+      - go vet ./...
+      - golangci-lint run
+      - task: test
+      - ./scripts/test-compatibility.sh
+      - git diff --check
+      - git diff --cached --check
+  gate:changed:
+    desc: Run the delivery checks
+    cmds:
+      - task: check
+  hooks:
+    desc: Install repository Git hooks
+    cmds:
+      - lefthook install

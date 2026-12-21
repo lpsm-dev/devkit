@@ -1,0 +1,15 @@
+---
+version: "2"
+linters:
+  default: none
+  enable:
+    - gocyclo
+  settings:
+    gocyclo:
+      min-complexity: 10
+  exclusions:
+    rules:
+      # Imported drprune insights function already exceeds the limit. New code is checked.
+      - path: internal/registry/commands/github/insights\.go
+        linters: [gocyclo]
+        text: 'cyclomatic complexity 11 of func `runInsights`'
