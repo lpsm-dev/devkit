@@ -1,0 +1,17 @@
+---
+name: PR checks
+
+on:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  check:
+    permissions:
+      contents: read
+    uses: lpsm-dev/lpsm-dev/.github/workflows/task-check.yaml@3ffabfd11364cf930e6eff564f4686464dd12954
+    with:
+      profile: go
+      validate-commits: true
+      test-affected: true

@@ -3,11 +3,10 @@ name: CI
 on:
   push:
     branches: [main]
-  pull_request:
 permissions: {}
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read

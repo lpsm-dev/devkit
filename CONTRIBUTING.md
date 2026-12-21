@@ -1,5 +1,22 @@
 # Contributing
 
-Create a branch from `main`. Run `task hooks` to install the Git checks. Run `task check` before opening a pull request. When changing a CLI option, cover both entry points with the same fixture and document any deliberate behavior difference in the README.
+## 1. Set up the checkout
 
-The GitLab tests use local HTTP fixtures and temporary Git repositories. The compatibility script builds the binary in a temporary directory and tests its symlinks without editing your installed commands.
+Install Go, Task, Lefthook, Gitleaks, Python 3, actionlint and yamllint. Run `task hooks` once in the checkout. The Go lint task uses golangci-lint at the pinned version and can build it with Go when it is absent.
+
+| Command | What it checks |
+|---|---|
+| `task staged` | Index consistency, whitespace and secret scanning |
+| `task lint` | Go formatting, vet, complexity and GitHub Actions syntax |
+| `task test` | Go race tests and offline legacy command compatibility |
+| `task gate:changed` | Committed diff from `origin/main` and the full delivery checks |
+
+## 2. Deliver a change
+
+Branch from `main`. Use Conventional Commit subjects. Lefthook checks the message at commit time and checks all outgoing commits before pushing. Push the branch and open a pull request. The `check / task check` job runs the shared GitHub workflow.
+
+When changing a CLI option, cover both entry points with the same fixture and document any deliberate behavior difference in the README. The tests use local HTTP fixtures and temporary Git repositories. For a different PR base, run `task gate:changed -- --base REF`.
+
+## 3. Verify the setup
+
+Run `task hooks` after updating the checkout. Run `task gate:changed` locally and confirm `check / task check` passes on the pull request. If the checkout is registered with the Harness, run `"${AGENTS_HOME:-$HOME/.agents}/hooks/stop-gate.sh" verify` and keep the tree ID with the delivery evidence.

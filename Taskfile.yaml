@@ -6,26 +6,47 @@ tasks:
     desc: Build the DevKit binary
     cmds:
       - go build -trimpath -o dist/devkit ./cmd/devkit
+
   test:
-    desc: Run migrated tests and compatibility fixtures
+    desc: Run the Go suite and the offline CLI compatibility fixtures
     cmds:
       - go test -race ./...
-  check:
-    desc: Check formatting, build, vet and test the command interfaces
+      - ./scripts/test-compatibility.sh
+
+  lint:
+    desc: Check formatting, Go diagnostics, complexity and workflow syntax
     cmds:
       - 'test -z "$(gofmt -l cmd internal)"'
-      - go build ./...
       - go vet ./...
-      - golangci-lint run
-      - task: test
-      - ./scripts/test-compatibility.sh
+      - ./scripts/lint-go.sh
+      - actionlint
+
+  staged:
+    desc: Validate the staged snapshot for commit
+    cmds:
+      - python3 -I .lefthook/check-commits.py staged
+      - git diff --cached --check
+      - gitleaks git --pre-commit --staged --redact --no-banner .
+
+  check:
+    desc: Run the delivery checks shared by local development and GitHub
+    cmds:
+      - python3 -I .github/tests/test-commit-checks.py
       - git diff --check
       - git diff --cached --check
+      - task: lint
+      - go build ./...
+      - task: test
+
   gate:changed:
-    desc: Run the delivery checks
+    desc: Check the commit range and run the delivery gate
     cmds:
+      - python3 -I .lefthook/check-commits.py diff{{range .CLI_ARGS_LIST}} {{shellQuote .}}{{end}}
       - task: check
+
   hooks:
-    desc: Install repository Git hooks
+    aliases: [setup]
+    desc: Validate Lefthook configuration and install the repository Git hooks
     cmds:
+      - lefthook validate
       - lefthook install
