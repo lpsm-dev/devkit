@@ -5,14 +5,13 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strings"
 )
 
 var githubRemotePattern = regexp.MustCompile(`github\.com[:/](?P<owner>[^/]+)/(?P<repo>[^/.]+)`)
 
 // CILabel returns a CI link for the repository that owns repoRoot.
-// It prefers ci.yaml, then _ci.yaml, then the first workflow file.
+// It prefers ci.yaml, then _ci.yaml, then _task-check.yaml. Release workflows are ignored.
 func CILabel(repoRoot string) string {
 	owner, repo, ok := githubRepo(repoRoot)
 	if !ok {
@@ -56,13 +55,17 @@ func preferredWorkflow(dir string) string {
 	if len(names) == 0 {
 		return ""
 	}
-	for _, want := range []string{"ci.yaml", "ci.yml", "_ci.yaml", "_ci.yml"} {
+	for _, want := range []string{
+		"ci.yaml", "ci.yml", "_ci.yaml", "_ci.yml",
+		"_task-check.yaml", "_task-check.yml",
+		"checks.yml", "checks.yaml",
+		"ci-quality.yaml", "ci-build.yaml",
+	} {
 		for _, name := range names {
 			if name == want {
 				return name
 			}
 		}
 	}
-	sort.Strings(names)
-	return names[0]
+	return ""
 }
