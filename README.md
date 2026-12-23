@@ -1,16 +1,16 @@
 # DevKit
 
-DevKit reúne manutenção de imagens, repositórios GitLab, documentação Markdown e GitLab CI em um binário Go com Cobra.
+DevKit combines image maintenance, GitLab repositories, Markdown documentation and GitLab CI in one Go binary with Cobra.
 
-## 1. Instale e use
+## 1. Install and use
 
-Execute o script para compilar `devkit` e criar links para os comandos antigos em `~/.local/bin`. Para testar em outro diretório, passe o destino como argumento.
+Run the script to build `devkit` and create links for the old command names in `~/.local/bin`. To test in another directory, pass the destination as an argument.
 
 ```sh
 sh scripts/install-local.sh
 ```
 
-| Comando antigo | Comando no DevKit |
+| Old command | DevKit command |
 |---|---|
 | `drprune gh images --untagged --dry-run` | `devkit registry prune gh images --untagged --dry-run` |
 | `gitlabrc --namespace equipe --tree` | `devkit gitlab clone --namespace equipe --tree` |
@@ -18,17 +18,17 @@ sh scripts/install-local.sh
 | `lint --values values.yml` | `devkit gitlab ci lint --values values.yml` |
 | `gitlab-ci-lint --file .gitlab-ci.yml --endpoint URL` | `devkit gitlab ci lint --file .gitlab-ci.yml --endpoint URL` |
 
-Use `--help` em qualquer comando. Em Windows, uma cópia do executável com o nome antigo e a extensão `.exe` ativa a mesma interface.
+Use `--help` on any command. On Windows, a copy of the executable with the old name and the `.exe` extension enables the same interface.
 
-## 2. Credenciais e execução
+## 2. Credentials and execution
 
-- **Registry.** Use `GH_TOKEN`, `GH_USERNAME` e `GH_CONTAINER`. Confira candidatos com `--dry-run` antes de executar uma remoção. Os comandos `gh insights` e `gl insights` continuam disponíveis. `gl images` continua exibindo a mensagem da operação pendente no original.
-- **GitLab.** Use `GITLAB_TOKEN` com `GITLAB_URL` para listar e clonar. `GITLAB_CLONE_METHOD` escolhe HTTPS ou SSH, e o Git usa seu próprio mecanismo de credenciais para clone e fetch. O alias `gitlabrc` prefere `main` e `master`, como no original. `devkit gitlab clone` usa a branch padrão do projeto. `--tree`, `--dry-run` e `--instance-totals` consultam a API sem clonar.
-- **CI.** Use `GITLAB_TOKEN` com `GITLAB_ENDPOINT` ou `GITLAB_URL`. Informe `--project` junto à URL base ou passe o endpoint completo de lint. O comando envia o YAML à instância indicada. Use `--values` ou `VALUES` para selecionar um arquivo de configuração. Se encontrar um `values.yml` implícito, o comando legado pede seleção explícita. Isso evita que um arquivo do projeto escolha o destino do token ou o YAML a enviar. A interface legada mantém a saída bem-sucedida para um resultado de lint inválido, enquanto `devkit gitlab ci lint` retorna falha nesse caso.
-- **Documentação.** `generate` e `analyze` mantêm as ações e opções do `gtoc`. `gtoc upgrade` procura uma release do DevKit. O instalador de upgrade exige o checksum publicado antes de substituir o binário.
+- **Registry.** Use `GH_TOKEN`, `GH_USERNAME` and `GH_CONTAINER`. Check candidates with `--dry-run` before a removal. The `gh insights` and `gl insights` commands remain available. `gl images` still shows the pending-operation message from the original.
+- **GitLab.** Use `GITLAB_TOKEN` with `GITLAB_URL` to list and clone. `GITLAB_CLONE_METHOD` chooses HTTPS or SSH, and Git uses its own credential mechanism for clone and fetch. The `gitlabrc` alias prefers `main` and `master`, as in the original. `devkit gitlab clone` uses the project default branch. `--tree`, `--dry-run` and `--instance-totals` query the API without cloning.
+- **CI.** Use `GITLAB_TOKEN` with `GITLAB_ENDPOINT` or `GITLAB_URL`. Pass `--project` with the base URL, or pass the full lint endpoint. The command sends the YAML to the indicated instance. Use `--values` or `VALUES` to select a configuration file. If it finds an implicit `values.yml`, the legacy command asks for an explicit selection. That prevents a project file from choosing the token destination or the YAML to send. The legacy interface keeps a successful exit for an invalid lint result, while `devkit gitlab ci lint` returns failure in that case.
+- **Documentation.** `generate` and `analyze` keep the actions and options of `gtoc`. `gtoc upgrade` looks for a DevKit release. The upgrade installer requires the published checksum before replacing the binary.
 
-## 3. Código e verificação
+## 3. Code and verification
 
-O comando principal monta a árvore Cobra a partir dos pacotes de registry, Markdown e GitLab. O nome do executável seleciona a interface antiga. O cliente HTTP compartilhado de GitLab não segue redirecionamentos e não envia credenciais ao subprocesso do Git.
+The main command builds the Cobra tree from the registry, Markdown and GitLab packages. The executable name selects the old interface. The shared GitLab HTTP client does not follow redirects and does not send credentials to the Git subprocess.
 
-Para instalar os hooks e entender o gate de entrega, veja [o guia de contribuição](CONTRIBUTING.md). Consulte [as licenças das origens](licenses/) antes de redistribuir. Use `task check` para validar a compilação, o `go vet`, a suíte com detector de corridas e os testes dos nomes antigos. Depois de instalar uma nova versão, rode `sh scripts/test-compatibility.sh` na revisão instalada e compare a prévia de TOC e a árvore de um grupo GitLab de teste com a versão anterior. Em caso de regressão, volte ao binário anterior ou ao checkout arquivado.
+To install the hooks and understand the delivery gate, see [the contribution guide](CONTRIBUTING.md). Check [the source licenses](licenses/) before redistributing. Use `task check` to validate the build, `go vet`, the race suite and the old-name tests. After installing a new version, run `sh scripts/test-compatibility.sh` on the installed revision and compare the TOC preview and a test GitLab group tree with the previous version. On a regression, return to the previous binary or the archived checkout.
