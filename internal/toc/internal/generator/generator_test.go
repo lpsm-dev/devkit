@@ -152,7 +152,8 @@ func TestExtractHeadingsSkipsCodeFences(t *testing.T) {
 }
 
 func TestExtractHeadingsSkipsFencedCodeWithInfoString(t *testing.T) {
-	content := "# Real Heading\n\n" +
+	content := "# Document Title\n\n" +
+		"## Real Heading\n\n" +
 		"```go\n" +
 		"# Also Not A Heading\n" +
 		"```\n"
@@ -178,7 +179,8 @@ func TestGenerateAndUpdateFileIdempotent(t *testing.T) {
 		"# Fake Heading Inside TOC\n" +
 		"\n" + backToTopLink + "\n" +
 		"\n" + tocEndMarker + "\n\n" +
-		"# Real Heading\n" +
+		"# Document Title\n\n" +
+		"## Real Heading\n" +
 		"Some content.\n"
 	path := writeTempFile(t, original)
 
@@ -237,8 +239,8 @@ func TestGenerateMaxDepthFiltering(t *testing.T) {
 		t.Fatalf("Generate failed: %v", err)
 	}
 
-	if !strings.Contains(toc, "[Level One](#level-one)") {
-		t.Error("TOC should contain level 1 heading")
+	if strings.Contains(toc, "[Level One](#level-one)") {
+		t.Error("TOC should omit the document title H1")
 	}
 	if !strings.Contains(toc, "[Level Two](#level-two)") {
 		t.Error("TOC should contain level 2 heading")
@@ -401,4 +403,161 @@ func TestGetFileWithUpdatedTOC(t *testing.T) {
 			t.Errorf("GetFileWithUpdatedTOC() = %q, want %q", result, expected)
 		}
 	})
+}
+
+func TestGenerateOmitsDocumentTitleAndKeepsHeadingNumbers(t *testing.T) {
+	content := `# Tech Challenges
+
+## 1. Getting started
+
+### 1.1. Git hooks
+
+## 2. Hubs
+`
+	path := writeTempFile(t, content)
+
+	toc, err := NewGenerator(path, 0, nil).Generate()
+	if err != nil {
+		t.Fatalf("Generate failed: %v", err)
+	}
+
+	if strings.Contains(toc, "[Tech Challenges]") {
+		t.Errorf("TOC should omit the document title H1, got: %s", toc)
+	}
+	if strings.Contains(toc, "1\\.1. [1. Getting started]") {
+		t.Errorf("TOC should not number the title and then repeat the heading number, got: %s", toc)
+	}
+
+	expected := tocStartMarker + "\n\n" +
+		"[1. Getting started](#1-getting-started)<br>\n" +
+		"&nbsp;&nbsp;&nbsp;[1.1. Git hooks](#11-git-hooks)<br>\n" +
+		"[2. Hubs](#2-hubs)<br>\n" +
+		"\n" + backToTopLink + "\n" +
+		"\n" + tocEndMarker
+	if toc != expected {
+		t.Errorf("Generate() = %q, want %q", toc, expected)
+	}
+}
+
+func TestGenerateKeepsOwnerSubsectionNumbers(t *testing.T) {
+	content := `# Harness
+
+## 1. Instalação
+
+### 1.1 Camadas por máquina
+`
+	path := writeTempFile(t, content)
+
+	toc, err := NewGenerator(path, 0, nil).Generate()
+	if err != nil {
+		t.Fatalf("Generate failed: %v", err)
+	}
+
+	if strings.Contains(toc, "1\\.1. [1.1 Camadas por máquina]") {
+		t.Errorf("TOC should not prefix a second number on '1.1 Camadas', got: %s", toc)
+	}
+	expected := tocStartMarker + "\n\n" +
+		"[1. Instalação](#1-instalação)<br>\n" +
+		"&nbsp;&nbsp;&nbsp;[1.1 Camadas por máquina](#11-camadas-por-máquina)<br>\n" +
+		"\n" + backToTopLink + "\n" +
+		"\n" + tocEndMarker
+	if toc != expected {
+		t.Errorf("Generate() = %q, want %q", toc, expected)
+	}
+}
+
+func TestGenerateOmitsTitleAndNumbersUnnumberedSections(t *testing.T) {
+	content := `# Project
+
+## Install
+
+### Hooks
+
+## Usage
+`
+	path := writeTempFile(t, content)
+
+	toc, err := NewGenerator(path, 0, nil).Generate()
+	if err != nil {
+		t.Fatalf("Generate failed: %v", err)
+	}
+
+	expected := tocStartMarker + "\n\n" +
+		"1\\. [Install](#install)<br>\n" +
+		"&nbsp;&nbsp;&nbsp;1\\.1. [Hooks](#hooks)<br>\n" +
+		"2\\. [Usage](#usage)<br>\n" +
+		"\n" + backToTopLink + "\n" +
+		"\n" + tocEndMarker
+	if toc != expected {
+		t.Errorf("Generate() = %q, want %q", toc, expected)
+	}
+}
+
+func TestGenerateExcludeDoesNotDropTheRemainingH1(t *testing.T) {
+	content := `# Title
+
+# Appendix
+
+## Section
+`
+	path := writeTempFile(t, content)
+
+	toc, err := NewGenerator(path, 0, []string{"Appendix"}).Generate()
+	if err != nil {
+		t.Fatalf("Generate failed: %v", err)
+	}
+	if !strings.Contains(toc, "[Title](#title)") {
+		t.Errorf("excluding a second H1 should keep the remaining H1, got: %s", toc)
+	}
+	if !strings.Contains(toc, "[Section](#section)") {
+		t.Errorf("TOC should keep the section after exclude, got: %s", toc)
+	}
+	if strings.Contains(toc, "Appendix") {
+		t.Errorf("TOC should exclude Appendix, got: %s", toc)
+	}
+}
+
+func TestGenerateNumbersUnnumberedHeadingsBesideNumberedOnes(t *testing.T) {
+	content := `# Title
+
+## 1. Install
+
+## Usage
+
+### Notes
+`
+	path := writeTempFile(t, content)
+
+	toc, err := NewGenerator(path, 0, nil).Generate()
+	if err != nil {
+		t.Fatalf("Generate failed: %v", err)
+	}
+	if !strings.Contains(toc, "[1. Install](#1-install)") {
+		t.Errorf("numbered heading should keep its own number, got: %s", toc)
+	}
+	if !strings.Contains(toc, "2\\. [Usage](#usage)") {
+		t.Errorf("unnumbered heading should still receive a TOC number, got: %s", toc)
+	}
+	if !strings.Contains(toc, "2\\.1. [Notes](#notes)") {
+		t.Errorf("unnumbered subsection should still receive a TOC number, got: %s", toc)
+	}
+}
+
+func TestGenerateDepthOneKeepsTheOnlyRemainingH1(t *testing.T) {
+	content := `# Title
+
+## Section
+`
+	path := writeTempFile(t, content)
+
+	toc, err := NewGenerator(path, 1, nil).Generate()
+	if err != nil {
+		t.Fatalf("Generate failed: %v", err)
+	}
+	if !strings.Contains(toc, "[Title](#title)") {
+		t.Errorf("--depth 1 should keep the H1 the caller asked for, got: %s", toc)
+	}
+	if strings.Contains(toc, "[Section]") {
+		t.Errorf("--depth 1 should not list the H2, got: %s", toc)
+	}
 }
