@@ -144,10 +144,62 @@ func contentProblems(content string) []string {
 	} else if !labelsFollowDescription(content) {
 		problems = append(problems, "CI labels must come after the description and before the summary")
 	}
+	if strings.TrimSpace(parsed.sections) == "" {
+		problems = append(problems, "missing sections")
+	}
+	if strings.TrimSpace(parsed.tocBody) == "" {
+		problems = append(problems, "missing summary entries")
+	}
+	if !summaryBeforeSections(content) {
+		problems = append(problems, "summary must come before the sections")
+	}
 	if h1Count(splitBody(content)) != 1 {
 		problems = append(problems, "root README must have one H1 title")
 	}
 	return problems
+}
+
+func summaryBeforeSections(content string) bool {
+	body := splitBody(content)
+	tocAt := firstMarkerOutsideFence(body, tocStartMarker)
+	sectionAt := firstSectionOutsideFence(body)
+	if tocAt < 0 || sectionAt < 0 {
+		return false
+	}
+	return tocAt < sectionAt
+}
+
+func firstMarkerOutsideFence(content, marker string) int {
+	inFence := false
+	fenceMark := ""
+	offset := 0
+	for _, line := range strings.Split(content, "\n") {
+		if mark := fenceMarker(line); mark != "" {
+			inFence, fenceMark = toggleFence(inFence, fenceMark, mark)
+		} else if !inFence && strings.TrimSpace(line) == marker {
+			return offset
+		}
+		offset += len(line) + 1
+	}
+	return -1
+}
+
+func firstSectionOutsideFence(content string) int {
+	inFence := false
+	fenceMark := ""
+	offset := 0
+	seenTitle := false
+	for _, line := range strings.Split(content, "\n") {
+		if mark := fenceMarker(line); mark != "" {
+			inFence, fenceMark = toggleFence(inFence, fenceMark, mark)
+		} else if !inFence && h1Pattern.MatchString(line) && !seenTitle {
+			seenTitle = true
+		} else if !inFence && seenTitle && headingLine(line) {
+			return offset
+		}
+		offset += len(line) + 1
+	}
+	return -1
 }
 
 type document struct {
@@ -316,8 +368,27 @@ func backToTopAtEnd(content string) bool {
 	if linkAt < 0 {
 		return false
 	}
-	sectionAt := strings.LastIndex(body, "\n## ")
-	return linkAt > sectionAt && linkAt > strings.LastIndex(body, tocEndMarker)
+	sectionAt := lastSectionOutsideFence(body)
+	return linkAt > sectionAt && linkAt > firstMarkerOutsideFence(body, tocEndMarker)
+}
+
+func lastSectionOutsideFence(content string) int {
+	inFence := false
+	fenceMark := ""
+	offset := 0
+	seenTitle := false
+	last := -1
+	for _, line := range strings.Split(content, "\n") {
+		if mark := fenceMarker(line); mark != "" {
+			inFence, fenceMark = toggleFence(inFence, fenceMark, mark)
+		} else if !inFence && h1Pattern.MatchString(line) && !seenTitle {
+			seenTitle = true
+		} else if !inFence && seenTitle && headingLine(line) {
+			last = offset
+		}
+		offset += len(line) + 1
+	}
+	return last
 }
 
 // HasTitle reports whether the document has an H1 outside fenced code.
