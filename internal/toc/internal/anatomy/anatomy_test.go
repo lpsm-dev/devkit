@@ -388,6 +388,10 @@ Texto.
 	if strings.Contains(got, "# Vault pessoal\n\n---\n") {
 		t.Errorf("frontmatter landed under the title:\n%s", got)
 	}
+	got = strings.Replace(got, "<!-- START_TABLE_OF_CONTENTS -->\n", "<!-- START_TABLE_OF_CONTENTS -->\n\n[1. Começar](#1-começar)<br>\n", 1)
+	if err := Check(got); err != nil {
+		t.Fatalf("Check rejected a README with frontmatter: %v\n%s", err, got)
+	}
 }
 
 func TestCheckAcceptsFormattedREADME(t *testing.T) {

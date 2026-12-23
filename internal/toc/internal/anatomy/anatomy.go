@@ -34,7 +34,7 @@ func Format(content, ciLabel string) string {
 	body, trailing := splitTrailing(content)
 	parsed := parse(body)
 	if parsed.title == "" {
-		return content
+		return front + content
 	}
 
 	labels := parsed.ciLabels
@@ -146,7 +146,7 @@ func markerProblems(content string) []string {
 
 func contentProblems(content string) []string {
 	var problems []string
-	parsed := parse(splitBody(content))
+	parsed := parse(documentBody(content))
 	if parsed.title == "" {
 		problems = append(problems, "missing document title")
 	}
@@ -253,6 +253,11 @@ func splitBody(content string) string {
 	return body
 }
 
+func documentBody(content string) string {
+	_, rest := splitFrontmatter(content)
+	return splitBody(rest)
+}
+
 type parser struct {
 	doc        document
 	inFence    bool
@@ -356,7 +361,7 @@ func splitPreamble(lines []string) ([]string, string) {
 }
 
 func labelsFollowDescription(content string) bool {
-	parsed := parse(splitBody(content))
+	parsed := parse(documentBody(content))
 	if parsed.description == "" || len(parsed.ciLabels) == 0 {
 		return false
 	}
