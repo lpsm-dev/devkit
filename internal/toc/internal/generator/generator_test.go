@@ -492,3 +492,72 @@ func TestGenerateOmitsTitleAndNumbersUnnumberedSections(t *testing.T) {
 		t.Errorf("Generate() = %q, want %q", toc, expected)
 	}
 }
+
+func TestGenerateExcludeDoesNotDropTheRemainingH1(t *testing.T) {
+	content := `# Title
+
+# Appendix
+
+## Section
+`
+	path := writeTempFile(t, content)
+
+	toc, err := NewGenerator(path, 0, []string{"Appendix"}).Generate()
+	if err != nil {
+		t.Fatalf("Generate failed: %v", err)
+	}
+	if !strings.Contains(toc, "[Title](#title)") {
+		t.Errorf("excluding a second H1 should keep the remaining H1, got: %s", toc)
+	}
+	if !strings.Contains(toc, "[Section](#section)") {
+		t.Errorf("TOC should keep the section after exclude, got: %s", toc)
+	}
+	if strings.Contains(toc, "Appendix") {
+		t.Errorf("TOC should exclude Appendix, got: %s", toc)
+	}
+}
+
+func TestGenerateNumbersUnnumberedHeadingsBesideNumberedOnes(t *testing.T) {
+	content := `# Title
+
+## 1. Install
+
+## Usage
+
+### Notes
+`
+	path := writeTempFile(t, content)
+
+	toc, err := NewGenerator(path, 0, nil).Generate()
+	if err != nil {
+		t.Fatalf("Generate failed: %v", err)
+	}
+	if !strings.Contains(toc, "[1. Install](#1-install)") {
+		t.Errorf("numbered heading should keep its own number, got: %s", toc)
+	}
+	if !strings.Contains(toc, "2\\. [Usage](#usage)") {
+		t.Errorf("unnumbered heading should still receive a TOC number, got: %s", toc)
+	}
+	if !strings.Contains(toc, "2\\.1. [Notes](#notes)") {
+		t.Errorf("unnumbered subsection should still receive a TOC number, got: %s", toc)
+	}
+}
+
+func TestGenerateDepthOneKeepsTheOnlyRemainingH1(t *testing.T) {
+	content := `# Title
+
+## Section
+`
+	path := writeTempFile(t, content)
+
+	toc, err := NewGenerator(path, 1, nil).Generate()
+	if err != nil {
+		t.Fatalf("Generate failed: %v", err)
+	}
+	if !strings.Contains(toc, "[Title](#title)") {
+		t.Errorf("--depth 1 should keep the H1 the caller asked for, got: %s", toc)
+	}
+	if strings.Contains(toc, "[Section]") {
+		t.Errorf("--depth 1 should not list the H2, got: %s", toc)
+	}
+}

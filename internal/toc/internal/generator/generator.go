@@ -55,7 +55,11 @@ func (g *Generator) Generate() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	headings = omitDocumentTitle(headings)
+	documentHeadings, err := g.collectHeadings(false)
+	if err != nil {
+		return "", err
+	}
+	headings = omitDocumentTitle(documentHeadings, headings)
 
 	minLevel := minHeadingLevel(headings)
 
@@ -89,7 +93,7 @@ func renderEntries(headings []*Heading, minLevel int) string {
 		counters[rel]++
 
 		indent := strings.Repeat("&nbsp;", 3*rel)
-		if alreadyNumbered(heading.Text) || headingsAlreadyNumbered(headings) {
+		if alreadyNumbered(heading.Text) {
 			sb.WriteString(fmt.Sprintf("%s[%s](#%s)<br>\n", indent, heading.Text, heading.Anchor))
 			continue
 		}
@@ -119,15 +123,6 @@ var outlineNumberPrefix = regexp.MustCompile(`^(\d+\.\s+|\d+\.\d+(?:\.\d+)*\.?\s
 
 func alreadyNumbered(text string) bool {
 	return outlineNumberPrefix.MatchString(text)
-}
-
-func headingsAlreadyNumbered(headings []*Heading) bool {
-	for _, heading := range headings {
-		if alreadyNumbered(heading.Text) {
-			return true
-		}
-	}
-	return false
 }
 
 // headingLine records where a heading sits in the document and its clean text
@@ -227,20 +222,31 @@ func buildNumberedTOC(headings []*Heading, minLevel int) string {
 // omitDocumentTitle drops a single leading H1 from the TOC. That heading is
 // the document title; keeping it shifts every later entry one level down and
 // repeats numbers already written on the section headings.
-func omitDocumentTitle(headings []*Heading) []*Heading {
-	if len(headings) == 0 || headings[0].Level != 1 {
-		return headings
+//
+// The decision uses the unfiltered document headings. Depth and exclude
+// filters must not turn a remaining H1 into a title, and --depth 1 must still
+// list the H1 the caller asked for when that is the only heading left.
+func omitDocumentTitle(documentHeadings, filtered []*Heading) []*Heading {
+	if len(documentHeadings) == 0 || documentHeadings[0].Level != 1 {
+		return filtered
 	}
 	h1 := 0
-	for _, heading := range headings {
+	for _, heading := range documentHeadings {
 		if heading.Level == 1 {
 			h1++
 		}
 	}
 	if h1 != 1 {
-		return headings
+		return filtered
 	}
-	return headings[1:]
+	if len(filtered) < 2 {
+		return filtered
+	}
+	title := documentHeadings[0]
+	if filtered[0].Level == title.Level && filtered[0].Text == title.Text {
+		return filtered[1:]
+	}
+	return filtered
 }
 
 // minHeadingLevel returns the smallest heading level present in headings, or
@@ -315,6 +321,12 @@ func fenceMarker(line string) string {
 // extractHeadings parses the target markdown file and returns its headings,
 // skipping fenced code blocks and any existing TOC block.
 func (g *Generator) extractHeadings() ([]*Heading, error) {
+	return g.collectHeadings(true)
+}
+
+// collectHeadings returns the document headings. When applyFilters is true,
+// depth and exclude options drop headings from the result.
+func (g *Generator) collectHeadings(applyFilters bool) ([]*Heading, error) {
 	content, err := os.ReadFile(g.targetFile)
 	if err != nil {
 		return nil, err
@@ -329,7 +341,7 @@ func (g *Generator) extractHeadings() ([]*Heading, error) {
 			continue
 		}
 
-		if heading := g.parseHeadingLine(line, i+1, anchorCounts); heading != nil {
+		if heading := g.parseHeadingLine(line, i+1, anchorCounts, applyFilters); heading != nil {
 			headings = append(headings, heading)
 		}
 	}
@@ -340,20 +352,21 @@ func (g *Generator) extractHeadings() ([]*Heading, error) {
 // parseHeadingLine attempts to parse a single line as a markdown heading,
 // applying depth filtering, exclusion patterns, and anchor deduplication.
 // It returns nil when the line is not a qualifying heading.
-func (g *Generator) parseHeadingLine(line string, lineNum int, anchorCounts map[string]int) *Heading {
+func (g *Generator) parseHeadingLine(line string, lineNum int, anchorCounts map[string]int, applyFilters bool) *Heading {
 	matches := headingPattern.FindStringSubmatch(line)
 	if len(matches) <= 2 {
 		return nil
 	}
 
 	level := len(matches[1])
-	if g.maxDepth > 0 && level > g.maxDepth {
-		return nil
-	}
-
 	text := strings.TrimSpace(matches[2])
-	if g.isExcluded(text) {
-		return nil
+	if applyFilters {
+		if g.maxDepth > 0 && level > g.maxDepth {
+			return nil
+		}
+		if g.isExcluded(text) {
+			return nil
+		}
 	}
 
 	return &Heading{
