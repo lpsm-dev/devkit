@@ -89,6 +89,7 @@ func init() {
 	// single, predictable place.
 	RootCmd.AddCommand(generateCmd)
 	RootCmd.AddCommand(analyzeCmd)
+	RootCmd.AddCommand(checkCmd)
 	RootCmd.AddCommand(versionCmd)
 	RootCmd.AddCommand(upgradeCmd)
 }

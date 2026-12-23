@@ -10,7 +10,6 @@ import (
 const (
 	tocStartMarker = "<!-- START_TABLE_OF_CONTENTS -->"
 	tocEndMarker   = "<!-- END_TABLE_OF_CONTENTS -->"
-	backToTopLink  = "<p align=\"right\">(<a href=\"#readme-top\">back to top</a>)</p>"
 )
 
 // headingPattern matches ATX-style markdown headings (# through ######).
@@ -66,7 +65,6 @@ func (g *Generator) Generate() (string, error) {
 	var sb strings.Builder
 	sb.WriteString(tocStartMarker + "\n\n")
 	sb.WriteString(renderEntries(headings, minLevel))
-	sb.WriteString("\n" + backToTopLink + "\n")
 	sb.WriteString("\n" + tocEndMarker)
 	return sb.String(), nil
 }
@@ -184,6 +182,9 @@ func (g *Generator) collectHeadingLines(lines []string) []headingLine {
 	var out []headingLine
 	filter := &lineFilter{}
 	for i, line := range lines {
+		if !filter.inCodeFence && strings.TrimSpace(line) == "<!-- END_DOCS -->" {
+			break
+		}
 		if filter.skip(line) {
 			continue
 		}
@@ -214,7 +215,6 @@ func buildNumberedTOC(headings []*Heading, minLevel int) string {
 		indent := strings.Repeat("&nbsp;", 3*(h.Level-minLevel))
 		sb.WriteString(fmt.Sprintf("%s[%s](#%s)<br>\n", indent, h.Text, h.Anchor))
 	}
-	sb.WriteString("\n" + backToTopLink + "\n")
 	sb.WriteString("\n" + tocEndMarker)
 	return sb.String()
 }
@@ -337,6 +337,9 @@ func (g *Generator) collectHeadings(applyFilters bool) ([]*Heading, error) {
 	filter := &lineFilter{}
 
 	for i, line := range strings.Split(string(content), "\n") {
+		if !filter.inCodeFence && strings.TrimSpace(line) == "<!-- END_DOCS -->" {
+			break
+		}
 		if filter.skip(line) {
 			continue
 		}

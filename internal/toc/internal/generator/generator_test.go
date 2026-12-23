@@ -54,7 +54,6 @@ Content for the third heading.
 		"&nbsp;&nbsp;&nbsp;1\\.1. [First Sub-heading](#first-sub-heading)<br>\n" +
 		"2\\. [Second Heading](#second-heading)<br>\n" +
 		"3\\. [Third Heading](#third-heading)<br>\n" +
-		"\n" + backToTopLink + "\n" +
 		"\n" + tocEndMarker
 
 	if toc != expected {
@@ -177,7 +176,6 @@ func TestGenerateAndUpdateFileIdempotent(t *testing.T) {
 	original := tocStartMarker + "\n\n" +
 		"- [Old Entry](#old-entry)\n" +
 		"# Fake Heading Inside TOC\n" +
-		"\n" + backToTopLink + "\n" +
 		"\n" + tocEndMarker + "\n\n" +
 		"# Document Title\n\n" +
 		"## Real Heading\n" +
@@ -432,7 +430,6 @@ func TestGenerateOmitsDocumentTitleAndKeepsHeadingNumbers(t *testing.T) {
 		"[1. Getting started](#1-getting-started)<br>\n" +
 		"&nbsp;&nbsp;&nbsp;[1.1. Git hooks](#11-git-hooks)<br>\n" +
 		"[2. Hubs](#2-hubs)<br>\n" +
-		"\n" + backToTopLink + "\n" +
 		"\n" + tocEndMarker
 	if toc != expected {
 		t.Errorf("Generate() = %q, want %q", toc, expected)
@@ -459,7 +456,6 @@ func TestGenerateKeepsOwnerSubsectionNumbers(t *testing.T) {
 	expected := tocStartMarker + "\n\n" +
 		"[1. Instalação](#1-instalação)<br>\n" +
 		"&nbsp;&nbsp;&nbsp;[1.1 Camadas por máquina](#11-camadas-por-máquina)<br>\n" +
-		"\n" + backToTopLink + "\n" +
 		"\n" + tocEndMarker
 	if toc != expected {
 		t.Errorf("Generate() = %q, want %q", toc, expected)
@@ -486,10 +482,49 @@ func TestGenerateOmitsTitleAndNumbersUnnumberedSections(t *testing.T) {
 		"1\\. [Install](#install)<br>\n" +
 		"&nbsp;&nbsp;&nbsp;1\\.1. [Hooks](#hooks)<br>\n" +
 		"2\\. [Usage](#usage)<br>\n" +
-		"\n" + backToTopLink + "\n" +
 		"\n" + tocEndMarker
 	if toc != expected {
 		t.Errorf("Generate() = %q, want %q", toc, expected)
+	}
+}
+
+func TestGenerateKeepsHeadingsAfterFencedEndDocs(t *testing.T) {
+	content := `# Title
+
+## 1. One
+
+` + "```\n<!-- END_DOCS -->\n```\n" + `
+## 2. Two
+`
+	path := writeTempFile(t, content)
+	toc, err := NewGenerator(path, 0, nil).Generate()
+	if err != nil {
+		t.Fatalf("Generate failed: %v", err)
+	}
+	if !strings.Contains(toc, "[2. Two](#2-two)") {
+		t.Errorf("TOC stopped at a fenced END_DOCS: %s", toc)
+	}
+}
+
+func TestGenerateIgnoresHeadingsAfterEndDocs(t *testing.T) {
+	content := `# Title
+
+## 1. One
+
+<!-- END_DOCS -->
+
+## Footer
+`
+	path := writeTempFile(t, content)
+	toc, err := NewGenerator(path, 0, nil).Generate()
+	if err != nil {
+		t.Fatalf("Generate failed: %v", err)
+	}
+	if strings.Contains(toc, "[Footer]") {
+		t.Errorf("TOC included a heading after END_DOCS: %s", toc)
+	}
+	if !strings.Contains(toc, "[1. One](#1-one)") {
+		t.Errorf("TOC lost the body section: %s", toc)
 	}
 }
 
