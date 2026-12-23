@@ -26,6 +26,10 @@ if grep -F -e '[Project](#project)' "$scratch/new.md" >/dev/null; then
   exit 1
 fi
 grep -F -e '1\. [Instalação](#instalação)' "$scratch/new.md" >/dev/null
+if grep -F -e 'back to top' "$scratch/new.md" >/dev/null; then
+  printf '%s\n' "TOC still includes a back-to-top link" >&2
+  exit 1
+fi
 "$scratch/devkit" gitlab clone --help >"$scratch/clone-help"
 grep -F -e --instance-totals "$scratch/clone-help" >/dev/null
 "$scratch/lint" --helper >/dev/null

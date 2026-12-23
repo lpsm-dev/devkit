@@ -21,6 +21,7 @@ func resetRootCmd() (outBuf, errBuf *bytes.Buffer) {
 
 	RootCmd.AddCommand(generateCmd)
 	RootCmd.AddCommand(analyzeCmd)
+	RootCmd.AddCommand(checkCmd)
 	RootCmd.AddCommand(versionCmd)
 	RootCmd.AddCommand(upgradeCmd)
 
