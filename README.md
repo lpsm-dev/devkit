@@ -7,10 +7,9 @@ DevKit combines image maintenance, GitLab repositories, Markdown documentation a
 
 <!-- START_TABLE_OF_CONTENTS -->
 
-1\. [DevKit](#devkit)<br>
-&nbsp;&nbsp;&nbsp;1\.1. [1. Install and use](#1-install-and-use)<br>
-&nbsp;&nbsp;&nbsp;1\.2. [2. Credentials and execution](#2-credentials-and-execution)<br>
-&nbsp;&nbsp;&nbsp;1\.3. [3. Code and verification](#3-code-and-verification)<br>
+[1. Install and use](#1-install-and-use)<br>
+[2. Credentials and execution](#2-credentials-and-execution)<br>
+[3. Code and verification](#3-code-and-verification)<br>
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
