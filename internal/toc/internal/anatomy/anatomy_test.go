@@ -368,6 +368,28 @@ Body
 	}
 }
 
+func TestFormatKeepsYAMLFrontmatterAboveTheTitle(t *testing.T) {
+	input := `---
+created: 2024-03-08
+---
+
+# Vault pessoal
+
+Este vault é o segundo cérebro.
+
+## 1. Começar
+
+Texto.
+`
+	got := Format(input, "[CI](https://github.com/lpsm-dev/second-brain/actions/workflows/_task-check.yaml)")
+	if !strings.HasPrefix(got, "---\ncreated: 2024-03-08\n---\n") {
+		t.Errorf("frontmatter moved away from the top:\n%s", got)
+	}
+	if strings.Contains(got, "# Vault pessoal\n\n---\n") {
+		t.Errorf("frontmatter landed under the title:\n%s", got)
+	}
+}
+
 func TestCheckAcceptsFormattedREADME(t *testing.T) {
 	content := Format(`# DevKit
 

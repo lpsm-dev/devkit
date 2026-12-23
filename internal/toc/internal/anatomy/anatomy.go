@@ -30,6 +30,7 @@ var (
 // at the end. Existing CI labels stay. When none exist, ciLabel is inserted
 // if it is not empty.
 func Format(content, ciLabel string) string {
+	front, content := splitFrontmatter(content)
 	body, trailing := splitTrailing(content)
 	parsed := parse(body)
 	if parsed.title == "" {
@@ -85,7 +86,20 @@ func Format(content, ciLabel string) string {
 	} else {
 		sb.WriteString("\n")
 	}
-	return sb.String()
+	return front + sb.String()
+}
+
+func splitFrontmatter(content string) (string, string) {
+	if !strings.HasPrefix(content, "---\n") {
+		return "", content
+	}
+	rest := content[len("---\n"):]
+	end := strings.Index(rest, "\n---\n")
+	if end == -1 {
+		return "", content
+	}
+	front := content[:len("---\n")+end+len("\n---\n")]
+	return front, content[len(front):]
 }
 
 // Check reports whether a root README already follows the shared anatomy.
