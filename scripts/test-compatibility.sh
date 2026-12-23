@@ -21,6 +21,11 @@ cp "$scratch/old.md" "$scratch/new.md"
 "$scratch/devkit" docs toc generate "$scratch/new.md" >/dev/null
 cmp "$scratch/old.md" "$scratch/new.md"
 grep -F -e '#instalação' "$scratch/new.md" >/dev/null
+if grep -F -e '[Project](#project)' "$scratch/new.md" >/dev/null; then
+  printf '%s\n' "TOC still includes the document title H1" >&2
+  exit 1
+fi
+grep -F -e '1\. [Instalação](#instalação)' "$scratch/new.md" >/dev/null
 "$scratch/devkit" gitlab clone --help >"$scratch/clone-help"
 grep -F -e --instance-totals "$scratch/clone-help" >/dev/null
 "$scratch/lint" --helper >/dev/null

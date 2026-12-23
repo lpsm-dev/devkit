@@ -55,6 +55,7 @@ func (g *Generator) Generate() (string, error) {
 	if err != nil {
 		return "", err
 	}
+	headings = omitDocumentTitle(headings)
 
 	minLevel := minHeadingLevel(headings)
 
@@ -87,8 +88,12 @@ func renderEntries(headings []*Heading, minLevel int) string {
 		}
 		counters[rel]++
 
-		marker := strings.Replace(dottedNumber(counters)+".", ".", `\.`, 1)
 		indent := strings.Repeat("&nbsp;", 3*rel)
+		if alreadyNumbered(heading.Text) || headingsAlreadyNumbered(headings) {
+			sb.WriteString(fmt.Sprintf("%s[%s](#%s)<br>\n", indent, heading.Text, heading.Anchor))
+			continue
+		}
+		marker := strings.Replace(dottedNumber(counters)+".", ".", `\.`, 1)
 		sb.WriteString(fmt.Sprintf("%s%s [%s](#%s)<br>\n", indent, marker, heading.Text, heading.Anchor))
 	}
 	return sb.String()
@@ -107,6 +112,23 @@ func dottedNumber(counters []int) string {
 // existingNumberPrefix matches a leading outline number ("1. ", "1.2. ", ...)
 // so re-numbering headings is idempotent.
 var existingNumberPrefix = regexp.MustCompile(`^\d+(\.\d+)*\.\s+`)
+
+// outlineNumberPrefix matches a heading that already carries its outline
+// number, with or without a trailing dot: "1. Section" and "1.1 Subsection".
+var outlineNumberPrefix = regexp.MustCompile(`^(\d+\.\s+|\d+\.\d+(?:\.\d+)*\.?\s+)`)
+
+func alreadyNumbered(text string) bool {
+	return outlineNumberPrefix.MatchString(text)
+}
+
+func headingsAlreadyNumbered(headings []*Heading) bool {
+	for _, heading := range headings {
+		if alreadyNumbered(heading.Text) {
+			return true
+		}
+	}
+	return false
+}
 
 // headingLine records where a heading sits in the document and its clean text
 // (with any existing outline number stripped).
@@ -200,6 +222,25 @@ func buildNumberedTOC(headings []*Heading, minLevel int) string {
 	sb.WriteString("\n" + backToTopLink + "\n")
 	sb.WriteString("\n" + tocEndMarker)
 	return sb.String()
+}
+
+// omitDocumentTitle drops a single leading H1 from the TOC. That heading is
+// the document title; keeping it shifts every later entry one level down and
+// repeats numbers already written on the section headings.
+func omitDocumentTitle(headings []*Heading) []*Heading {
+	if len(headings) == 0 || headings[0].Level != 1 {
+		return headings
+	}
+	h1 := 0
+	for _, heading := range headings {
+		if heading.Level == 1 {
+			h1++
+		}
+	}
+	if h1 != 1 {
+		return headings
+	}
+	return headings[1:]
 }
 
 // minHeadingLevel returns the smallest heading level present in headings, or
