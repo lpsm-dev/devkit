@@ -5,7 +5,7 @@
 
 DevKit combines image maintenance, GitLab repositories, Markdown documentation and GitLab CI in one Go binary with Cobra.
 
-[CI](https://github.com/lpsm-dev/devkit/actions/workflows/ci.yaml)
+[![CI](https://github.com/lpsm-dev/devkit/actions/workflows/ci.yaml/badge.svg)](https://github.com/lpsm-dev/devkit/actions/workflows/ci.yaml)
 
 <!-- START_TABLE_OF_CONTENTS -->
 
