@@ -18,7 +18,6 @@ const (
 var (
 	h1Pattern         = regexp.MustCompile(`^#\s+(.+)$`)
 	fencePattern      = regexp.MustCompile("^(`{3,}|~{3,})")
-	ciBadgePattern    = regexp.MustCompile(`^\[!\[.+\]\(.+\)\]\(.+\)$`)
 	ciLinkPattern     = regexp.MustCompile(`^\[CI\]\(.+\)$`)
 	workflowPattern   = regexp.MustCompile(`actions/workflows/`)
 	anyHeadingPattern = regexp.MustCompile(`^#{1,6}\s+`)
@@ -37,9 +36,9 @@ func Format(content, ciLabel string) string {
 		return front + content
 	}
 
-	labels := parsed.ciLabels
+	labels := upgradeCILabels(parsed.ciLabels)
 	if len(labels) == 0 && strings.TrimSpace(ciLabel) != "" {
-		labels = []string{strings.TrimSpace(ciLabel)}
+		labels = []string{upgradeCILabel(strings.TrimSpace(ciLabel))}
 	}
 
 	var sb strings.Builder
@@ -153,8 +152,8 @@ func contentProblems(content string) []string {
 	if strings.TrimSpace(parsed.description) == "" {
 		problems = append(problems, "missing description")
 	}
-	if len(parsed.ciLabels) == 0 {
-		problems = append(problems, "missing CI labels")
+	if !hasCIBadge(parsed.ciLabels) {
+		problems = append(problems, "missing CI badge")
 	} else if !labelsFollowDescription(content) {
 		problems = append(problems, "CI labels must come after the description and before the summary")
 	}
@@ -167,14 +166,14 @@ func contentProblems(content string) []string {
 	if !summaryBeforeSections(content) {
 		problems = append(problems, "summary must come before the sections")
 	}
-	if h1Count(splitBody(content)) != 1 {
+	if h1Count(documentBody(content)) != 1 {
 		problems = append(problems, "root README must have one H1 title")
 	}
 	return problems
 }
 
 func summaryBeforeSections(content string) bool {
-	body := splitBody(content)
+	body := documentBody(content)
 	tocAt := firstMarkerOutsideFence(body, tocStartMarker)
 	sectionAt := firstSectionOutsideFence(body)
 	if tocAt < 0 || sectionAt < 0 {
@@ -375,14 +374,51 @@ func isCILabel(line string) bool {
 	if line == "" {
 		return false
 	}
-	if !(ciBadgePattern.MatchString(line) || ciLinkPattern.MatchString(line)) {
+	if !strings.HasPrefix(line, "[![") && !ciLinkPattern.MatchString(line) {
 		return false
 	}
 	return ciTokenPattern.MatchString(line) || workflowPattern.MatchString(line)
 }
 
+func hasCIBadge(labels []string) bool {
+	found := false
+	for _, label := range labels {
+		if plainCIAnywherePattern.MatchString(label) {
+			return false
+		}
+		if strings.Contains(label, "[![") && strings.Contains(label, "](") && ciTokenPattern.MatchString(label) {
+			found = true
+		}
+	}
+	return found
+}
+
+var plainCILinkPattern = regexp.MustCompile(`^\[CI\]\((https://github\.com/[^)\s]+/actions/workflows/[^)\s]+)\)$`)
+
+func upgradeCILabels(labels []string) []string {
+	upgraded := make([]string, 0, len(labels))
+	for _, label := range labels {
+		upgraded = append(upgraded, upgradeCILabel(label))
+	}
+	return upgraded
+}
+
+var plainCIAnywherePattern = regexp.MustCompile(`(^|[^!])\[CI\]\(`)
+var plainCITokenPattern = regexp.MustCompile(`(^|[^!])\[CI\]\((https://github\.com/[^)\s]+/actions/workflows/[^)\s]+)\)`)
+
+func upgradeCILabel(label string) string {
+	return plainCITokenPattern.ReplaceAllStringFunc(label, func(token string) string {
+		match := plainCITokenPattern.FindStringSubmatch(token)
+		if match == nil {
+			return token
+		}
+		prefix := match[1]
+		return prefix + "[![CI](" + match[2] + "/badge.svg)](" + match[2] + ")"
+	})
+}
+
 func backToTopAtEnd(content string) bool {
-	body := splitBody(content)
+	body := documentBody(content)
 	linkAt := strings.LastIndex(body, backToTopLink)
 	if linkAt < 0 {
 		return false
@@ -412,7 +448,7 @@ func lastSectionOutsideFence(content string) int {
 
 // HasTitle reports whether the document has an H1 outside fenced code.
 func HasTitle(content string) bool {
-	return h1Count(splitBody(content)) > 0
+	return h1Count(documentBody(content)) > 0
 }
 
 func headingLine(line string) bool {

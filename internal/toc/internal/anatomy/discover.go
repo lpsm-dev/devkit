@@ -10,7 +10,7 @@ import (
 
 var githubRemotePattern = regexp.MustCompile(`github\.com[:/](?P<owner>[^/]+)/(?P<repo>[^/.]+)`)
 
-// CILabel returns a CI link for the repository that owns repoRoot.
+// CILabel returns a CI badge for the repository that owns repoRoot.
 // It prefers ci.yaml, then _ci.yaml, then _task-check.yaml. Release workflows are ignored.
 func CILabel(repoRoot string) string {
 	owner, repo, ok := githubRepo(repoRoot)
@@ -21,7 +21,8 @@ func CILabel(repoRoot string) string {
 	if workflow == "" {
 		return ""
 	}
-	return "[CI](https://github.com/" + owner + "/" + repo + "/actions/workflows/" + workflow + ")"
+	url := "https://github.com/" + owner + "/" + repo + "/actions/workflows/" + workflow
+	return "[![CI](" + url + "/badge.svg)](" + url + ")"
 }
 
 func githubRepo(repoRoot string) (string, string, bool) {

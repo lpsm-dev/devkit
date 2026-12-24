@@ -27,7 +27,7 @@ func TestCILabelUsesTheRepositoryWorkflow(t *testing.T) {
 	run("git", "remote", "add", "origin", "https://github.com/lpsm-dev/devkit.git")
 
 	got := CILabel(root)
-	want := "[CI](https://github.com/lpsm-dev/devkit/actions/workflows/ci.yaml)"
+	want := "[![CI](https://github.com/lpsm-dev/devkit/actions/workflows/ci.yaml/badge.svg)](https://github.com/lpsm-dev/devkit/actions/workflows/ci.yaml)"
 	if got != want {
 		t.Errorf("CILabel() = %q, want %q", got, want)
 	}
@@ -56,7 +56,7 @@ func TestCILabelPrefersTaskCheckOverRelease(t *testing.T) {
 	run("git", "remote", "add", "origin", "https://github.com/lpsm-dev/homebrew-tools.git")
 
 	got := CILabel(root)
-	want := "[CI](https://github.com/lpsm-dev/homebrew-tools/actions/workflows/_task-check.yaml)"
+	want := "[![CI](https://github.com/lpsm-dev/homebrew-tools/actions/workflows/_task-check.yaml/badge.svg)](https://github.com/lpsm-dev/homebrew-tools/actions/workflows/_task-check.yaml)"
 	if got != want {
 		t.Errorf("CILabel() = %q, want %q", got, want)
 	}
