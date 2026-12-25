@@ -28,16 +28,21 @@ tasks:
       - git diff --cached --check
       - gitleaks git --pre-commit --staged --redact --no-banner .
 
+  verify:
+    desc: Run lint and race tests together
+    deps: [lint, test]
+
   check:
     desc: Run the delivery checks shared by local development and GitHub
     cmds:
       - python3 -I .github/tests/test-commit-checks.py
       - python3 -I .github/tests/test-ghcr-preview.py
+      - python3 -I .github/tests/test-workflows.py
       - git diff --check
       - git diff --cached --check
-      - task: lint
+      - go mod download
+      - task: verify
       - go build ./...
-      - task: test
 
   gate:changed:
     desc: Check the commit range and run the delivery gate
